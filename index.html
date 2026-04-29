@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Billing System - Final & PDF Summary</title>
+    <title>Billing System - Auto Remove & Export Master</title>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -31,25 +31,30 @@
         .brand-header { padding: 20px; font-size: 20px; font-weight: 700; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); color: #ffffff;}
         .brand-icon { background: var(--accent); color: white; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 8px; box-shadow: 0 0 15px rgba(16, 185, 129, 0.5); }
         
-        .tools-area { padding: 15px 20px; display: flex; flex-direction: column; gap: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); flex-shrink: 0;}
+        .tools-area { padding: 15px 20px; display: flex; flex-direction: column; gap: 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); flex-shrink: 0;}
         .file-upload-wrapper { position: relative; background: rgba(16, 185, 129, 0.1); border: 1px dashed var(--accent); padding: 10px; border-radius: 8px; text-align: center; transition: all 0.3s; }
         .file-upload-wrapper:hover { background: rgba(16, 185, 129, 0.2); }
         .file-upload-wrapper input[type="file"] { position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
         .file-upload-text { color: var(--accent); font-size: 13px; font-weight: 600; }
-        .search-box { width: 100%; padding: 10px 15px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1); color: white; border-radius: 8px; font-family: 'Poppins', sans-serif; font-size: 13px; }
+        
+        .search-box { width: 100%; padding: 10px 15px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1); color: white; border-radius: 8px; font-family: 'Poppins', sans-serif; font-size: 13px; margin-top: 5px;}
         .search-box:focus { outline: none; border-color: var(--accent); }
 
         /* KONTROL TAGIHAN */
-        .control-panel { background: rgba(255,255,255,0.05); padding: 15px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); display: none; }
+        .control-panel { background: rgba(255,255,255,0.05); padding: 15px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); display: none; margin-top: 5px;}
         .control-panel label { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 8px; }
         .periode-selector { background: rgba(0,0,0,0.2); padding: 10px; border-radius: 6px; margin-bottom: 12px; max-height: 100px; overflow-y: auto; font-size: 12px; border: 1px solid rgba(255,255,255,0.05); }
         .periode-selector div { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; border-bottom: 1px dashed rgba(255,255,255,0.1); }
         .periode-selector input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px; cursor: pointer; }
         .checkbox-label { display: flex; align-items: center; gap: 8px; cursor: pointer; color: #ffffff; }
         
-        .btn-pas { background: var(--bg-hover); color: #ffffff; border: 1px solid rgba(255,255,255,0.1); padding: 8px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; margin-top: 8px; transition: 0.2s; width: 100%; }
-        .btn-pas:hover { background: var(--bg-panel); }
-        .btn-simpan { background: var(--primary); color: white; border: none; padding: 10px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; margin-top: 8px; transition: 0.2s; width: 100%; box-shadow: 0 4px 10px rgba(59, 130, 246, 0.4);}
+        .btn-action-sm { padding: 8px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; transition: 0.2s; border: none; width: 100%; font-family: 'Poppins'; display: flex; align-items: center; justify-content: center; gap: 5px;}
+        .btn-gray { background: rgba(255,255,255,0.1); border: 1px dashed rgba(255,255,255,0.3); color: white; }
+        .btn-gray:hover { background: rgba(255,255,255,0.2); }
+        .btn-blue { background: rgba(59, 130, 246, 0.15); border: 1px solid var(--primary); color: #60a5fa; }
+        .btn-blue:hover { background: var(--primary); color: white; }
+        
+        .btn-simpan { background: var(--primary); color: white; border: none; padding: 10px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; transition: 0.2s; width: 100%; box-shadow: 0 4px 10px rgba(59, 130, 246, 0.4);}
         .btn-simpan:hover { background: var(--primary-hover); }
 
         /* LIST NAMA PELANGGAN */
@@ -90,15 +95,17 @@
 
         /* --- MODAL LAPORAN PEMBAYARAN --- */
         .modal { display: none; position: fixed; z-index: 100; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.7); backdrop-filter: blur(5px); }
-        .modal-content { background-color: var(--bg-dark); margin: 5% auto; padding: 30px; border: 1px solid var(--bg-hover); border-radius: 12px; width: 90%; max-width: 900px; color: white; max-height: 85vh; overflow-y: auto; box-shadow: 0 10px 30px rgba(0,0,0,0.8);}
+        .modal-content { background-color: var(--bg-dark); margin: 3% auto; padding: 30px; border: 1px solid var(--bg-hover); border-radius: 12px; width: 95%; max-width: 1000px; color: white; max-height: 90vh; overflow-y: auto; box-shadow: 0 10px 30px rgba(0,0,0,0.8);}
         .modal-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 15px; margin-bottom: 20px;}
         .close { color: #aaa; font-size: 28px; font-weight: bold; cursor: pointer; }
         .close:hover { color: white; }
         .report-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 20px;}
         .report-table th, .report-table td { padding: 12px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.1); }
         .report-table th { background: rgba(255,255,255,0.05); color: var(--accent); }
-        .btn-export { background: #ef4444; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-family: 'Poppins'; font-weight: 600; display: flex; align-items: center; gap: 8px;}
+        .btn-export { background: #ef4444; color: white; border: none; padding: 10px 15px; border-radius: 6px; cursor: pointer; font-family: 'Poppins'; font-weight: 600; display: flex; align-items: center; gap: 8px;}
         .btn-export:hover { background: #dc2626; }
+        .btn-excel { background: #10b981; color: white; border: none; padding: 10px 15px; border-radius: 6px; cursor: pointer; font-family: 'Poppins'; font-weight: 600; display: flex; align-items: center; gap: 8px;}
+        .btn-excel:hover { background: #059669; }
         .status-badge { padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; }
         .status-lunas { background: rgba(16, 185, 129, 0.2); color: #10b981; }
         .status-sebagian { background: rgba(249, 115, 22, 0.2); color: #f97316; }
@@ -107,7 +114,7 @@
         .summary-box div { font-size: 12px; color: var(--text-muted); }
         .summary-box strong { font-size: 18px; color: var(--accent); }
 
-        @media (max-width: 768px) { body { flex-direction: column; overflow-y: auto; } .sidebar { width: 100%; height: auto; max-height: none; border-right: none; border-bottom: 1px solid rgba(255,255,255,0.1); } .list-container { max-height: 300px; } .main-area { overflow-y: visible; } .invoice-workspace { padding: 20px 15px; } .paper-invoice { padding: 20px; min-height: auto; } .report-summary { flex-direction: column; text-align: left; align-items: flex-start;} .summary-box { text-align: left; } }
+        @media (max-width: 768px) { body { flex-direction: column; overflow-y: auto; } .sidebar { width: 100%; height: auto; max-height: none; border-right: none; border-bottom: 1px solid rgba(255,255,255,0.1); } .list-container { max-height: 300px; } .main-area { overflow-y: visible; } .invoice-workspace { padding: 20px 15px; } .paper-invoice { padding: 20px; min-height: auto; } .report-summary { flex-direction: column; text-align: left; align-items: flex-start;} .summary-box { text-align: left; } .modal-action-btns { flex-direction: column; width: 100%;} .btn-export, .btn-excel { width: 100%; justify-content: center; } }
         @media print { .sidebar, .btn-action, .file-upload-wrapper, .modal { display: none !important; } body { background: white !important; display: block; overflow: visible; height: auto;} .main-area { display: block; overflow: visible; } .invoice-workspace { padding: 0; display: block; } .paper-invoice { box-shadow: none; border-radius: 0; width: 100%; max-width: 100%; padding: 0; height: auto;} .total-zone { background: #f1f5f9; color: #000; border: 2px solid #000; -webkit-print-color-adjust: exact; } .watermark { -webkit-print-color-adjust: exact; opacity: 0.2; } }
     </style>
 </head>
@@ -116,13 +123,16 @@
     <div id="laporanModal" class="modal no-print">
         <div class="modal-content">
             <div class="modal-header">
-                <h2>📑 Riwayat Pembayaran (Lokal)</h2>
+                <h2>📑 Laporan Kasir Harian</h2>
                 <span class="close" onclick="tutupLaporan()">&times;</span>
             </div>
             
-            <div style="display: flex; justify-content: space-between; margin-bottom: 15px; flex-wrap: wrap; gap: 10px;">
-                <p style="color: var(--text-muted); font-size: 13px;">Data ini tersimpan otomatis di perangkat Anda.</p>
-                <button class="btn-export" onclick="exportPDF()">📄 Ekspor Data ke PDF</button>
+            <div style="display: flex; justify-content: space-between; margin-bottom: 15px; flex-wrap: wrap; gap: 10px; align-items: center;">
+                <p style="color: var(--text-muted); font-size: 13px; max-width: 400px;">Daftar pelanggan yang sudah membayar. Tersimpan otomatis di perangkat.</p>
+                <div class="modal-action-btns" style="display: flex; gap: 10px;">
+                    <button class="btn-excel" onclick="exportKeExcel()">📊 Unduh Rekap Excel</button>
+                    <button class="btn-export" onclick="exportPDF()">📄 Unduh Rekap PDF</button>
+                </div>
             </div>
 
             <div style="overflow-x: auto;">
@@ -138,8 +148,7 @@
                             <th>Aksi</th>
                         </tr>
                     </thead>
-                    <tbody id="bodyLaporan">
-                        </tbody>
+                    <tbody id="bodyLaporan"></tbody>
                 </table>
             </div>
 
@@ -149,11 +158,10 @@
                     <strong id="htmlTotalTagihan">Rp 0</strong>
                 </div>
                 <div class="summary-box">
-                    <div>Total Uang Masuk:</div>
+                    <div>Total Uang Masuk Fisik:</div>
                     <strong id="htmlTotalUangMasuk">Rp 0</strong>
                 </div>
             </div>
-
         </div>
     </div>
 
@@ -166,14 +174,19 @@
         <div class="tools-area">
             <div class="file-upload-wrapper">
                 <input type="file" id="dataFile" accept=".xlsx, .xls, .csv">
-                <div class="file-upload-text">📁 Masukkan File CSV / Excel</div>
+                <div class="file-upload-text">📁 Masukkan File Master Data</div>
             </div>
 
-            <button class="btn-pas" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.3); color: white;" onclick="bukaLaporan()">
-                📁 Buka Tabel Data Sudah Bayar
-            </button>
+            <div style="display: flex; gap: 8px;">
+                <button class="btn-action-sm btn-gray" onclick="bukaLaporan()">
+                    📂 Laporan Kasir
+                </button>
+                <button class="btn-action-sm btn-blue" onclick="exportDataTerupdate()">
+                    💾 Unduh Data Terupdate
+                </button>
+            </div>
 
-            <input type="text" id="searchInput" class="search-box" placeholder="🔍 Ketik Nama Pelanggan..." onkeyup="cariPelanggan()" style="margin-top: 10px;">
+            <input type="text" id="searchInput" class="search-box" placeholder="🔍 Ketik Nama Pelanggan..." onkeyup="cariPelanggan()">
             
             <div class="control-panel" id="panelKontrol">
                 <label style="color: #ffffff; font-weight: 600;">📅 Pilih Bulan Pembayaran:</label>
@@ -182,9 +195,9 @@
                 <label style="margin-top: 10px; color: #ffffff;">💰 Nominal Uang Masuk (Rp)</label>
                 <input type="number" id="inputBayar" class="search-box" style="font-size: 16px; font-weight: bold; background: rgba(0,0,0,0.6);" placeholder="0" onkeyup="hitungPembayaran()" onchange="hitungPembayaran()">
                 
-                <div style="display: flex; gap: 8px;">
-                    <button class="btn-pas" onclick="bayarPas()">⚡ Uang Pas</button>
-                    <button class="btn-simpan" onclick="simpanTransaksi()">💾 Simpan & Catat</button>
+                <div style="display: flex; gap: 8px; margin-top: 8px;">
+                    <button class="btn-action-sm btn-gray" style="flex:1;" onclick="bayarPas()">⚡ Uang Pas</button>
+                    <button class="btn-simpan" style="flex:2; margin-top:0;" onclick="simpanTransaksi()">💾 Simpan & Catat</button>
                 </div>
             </div>
         </div>
@@ -276,7 +289,7 @@
     let currentPelanggan = null;
     let currentTotalTagihan = 0;
     
-    // VARIABEL UNTUK MENYIMPAN RIWAYAT (AMBIL DARI LOCAL STORAGE JIKA ADA)
+    // VARIABEL UNTUK MENYIMPAN RIWAYAT KASIR
     let riwayatPembayaran = JSON.parse(localStorage.getItem('riwayatBayarAir')) || [];
 
     function formatRupiah(angka) {
@@ -287,7 +300,7 @@
     const today = new Date();
     document.getElementById('billTglCetak').innerText = today.getDate() + '/' + (today.getMonth()+1) + '/' + today.getFullYear();
 
-    // --- LOGIKA BACA EXCEL / CSV ---
+    // --- BACA DATA EXCEL / CSV ---
     document.getElementById('dataFile').addEventListener('change', function(e) {
         const file = e.target.files[0];
         if(!file) return;
@@ -362,9 +375,8 @@
         if (databasePelanggan.length === 0) { alert("Sistem tidak bisa membaca data Anda."); return; }
 
         tampilkanList(databasePelanggan); 
-        pilihPelanggan(databasePelanggan[0], false);
 
-        document.getElementById('resultList').innerHTML = `<div style="text-align:center; padding:10px; background: rgba(16,185,129,0.2); color:#ffffff; font-weight:bold; font-size:12px; margin-bottom:10px; border-radius:5px;">Berhasil memuat ${dataValidTerbaca} tagihan!</div>` + document.getElementById('resultList').innerHTML;
+        document.getElementById('resultList').innerHTML = `<div style="text-align:center; padding:10px; background: rgba(16,185,129,0.2); color:#ffffff; font-weight:bold; font-size:12px; margin-bottom:10px; border-radius:5px;">Berhasil memuat Master Data!</div>` + document.getElementById('resultList').innerHTML;
     }
 
     function cariPelanggan() {
@@ -382,7 +394,7 @@
         resultList.innerHTML = notifBox ? notifBox.outerHTML : '';
         
         if (dataArray.length === 0) {
-            resultList.innerHTML += '<div style="text-align:center; padding:20px; color:var(--text-muted); font-size:13px;">Nama tidak ditemukan.</div>';
+            resultList.innerHTML += '<div style="text-align:center; padding:20px; color:var(--text-muted); font-size:13px;">Tidak ada tagihan tertunggak / Nama tidak ditemukan.</div>';
             return;
         }
         dataArray.forEach((p) => {
@@ -407,7 +419,7 @@
         });
     }
 
-    // --- LOGIKA PEMBAYARAN TAGIHAN ---
+    // --- LOGIKA PEMILIHAN TAGIHAN ---
     function pilihPelanggan(p, autoScroll = false) {
         currentPelanggan = p;
         document.getElementById('panelKontrol').style.display = 'block';
@@ -512,15 +524,13 @@
         }
     }
 
-    // --- FITUR LOCAL STORAGE & LAPORAN ---
-
+    // --- FITUR SIMPAN TRANSAKSI & HILANGKAN OTOMATIS ---
     function simpanTransaksi() {
         let inputVal = document.getElementById('inputBayar').value;
         let dibayar = parseFloat(inputVal) || 0;
         
         if(dibayar <= 0 || currentTotalTagihan <= 0) {
-            alert("Harap masukkan nominal uang masuk yang valid!");
-            return;
+            alert("Harap masukkan nominal uang masuk yang valid!"); return;
         }
 
         let tanggalWaktu = new Date().toLocaleString('id-ID');
@@ -541,8 +551,90 @@
         localStorage.setItem('riwayatBayarAir', JSON.stringify(riwayatPembayaran));
 
         alert(`✅ Pembayaran atas nama ${currentPelanggan.nama} berhasil dicatat!`);
+
+        // Hapus nama / rincian bulan otomatis jika lunas
+        if (statusTagihan === "LUNAS") {
+            let checkboxes = document.querySelectorAll('#periodeSelector input:checked');
+            let indicesToRemove = [];
+            checkboxes.forEach(cb => { indicesToRemove.push(parseInt(cb.value)); });
+            indicesToRemove.sort((a, b) => b - a); // Hapus dari belakang agar index tidak geser
+
+            indicesToRemove.forEach(idx => {
+                currentPelanggan.listTagihan.splice(idx, 1);
+            });
+
+            let newGrandTotal = 0;
+            currentPelanggan.listTagihan.forEach(t => newGrandTotal += t.total);
+            currentPelanggan.grandTotal = newGrandTotal;
+
+            if (currentPelanggan.listTagihan.length === 0) {
+                databasePelanggan = databasePelanggan.filter(p => p.nama !== currentPelanggan.nama);
+            }
+
+            cariPelanggan(); // refresh tabel kiri
+            resetInvoiceUI(); // kosongkan kertas kanan
+        }
     }
 
+    function resetInvoiceUI() {
+        currentPelanggan = null;
+        currentTotalTagihan = 0;
+        
+        document.getElementById('panelKontrol').style.display = 'none';
+        document.getElementById('inputBayar').value = "";
+        
+        document.getElementById('billNama').innerText = "-";
+        document.getElementById('billTarif').innerText = "-";
+        document.getElementById('billPeriode').innerText = "-";
+        document.getElementById('billAir').innerText = "0";
+        document.getElementById('billBeban').innerText = "0";
+        document.getElementById('billDenda').innerText = "0";
+        document.getElementById('billTotal').innerText = "Rp 0";
+        document.getElementById('billDibayar').innerText = "Rp 0";
+        document.getElementById('billSisa').innerText = "Rp 0";
+        
+        let watermark = document.getElementById('watermarkStamp');
+        watermark.innerText = "BELUM BAYAR";
+        watermark.className = "watermark watermark-unpaid";
+    }
+
+    // --- FITUR BARU: UNDUH DATA PELANGGAN TERUPDATE (HANYA SISA BELUM BAYAR) ---
+    function exportDataTerupdate() {
+        if(databasePelanggan.length === 0) {
+            alert("Selamat! Semua tagihan telah lunas. Tidak ada sisa data untuk diunduh.");
+            return;
+        }
+
+        let dataUntukExcel = [];
+        let nomorUrut = 1;
+
+        // Menyusun kembali data yang tersisa ke dalam format excel aslinya
+        databasePelanggan.forEach(p => {
+            p.listTagihan.forEach(t => {
+                dataUntukExcel.push({
+                    "No.": nomorUrut++,
+                    "Nama Pelanggan": p.nama,
+                    "Tarif": p.tarif,
+                    "Periode": t.periode,
+                    "Harga Air": t.air,
+                    "Beban Tetap": t.beban,
+                    "Denda": t.denda,
+                    "Total": t.total
+                });
+            });
+        });
+
+        // Proses pembuatan file menggunakan library SheetJS
+        const worksheet = XLSX.utils.json_to_sheet(dataUntukExcel);
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, "Data Terupdate");
+
+        // Download file ke komputer
+        let tanggalHariIni = new Date().toLocaleDateString('id-ID').replace(/\//g, '-');
+        XLSX.writeFile(workbook, `Data_Pelanggan_Terupdate_${tanggalHariIni}.xlsx`);
+    }
+
+    // --- FITUR LAPORAN MODAL KASIR ---
     function bukaLaporan() {
         document.getElementById('laporanModal').style.display = "block";
         renderTabelLaporan();
@@ -587,93 +679,73 @@
             tbody.appendChild(tr);
         });
 
-        // Update ringkasan HTML
         document.getElementById('htmlTotalTagihan').innerText = `Rp ${formatRupiah(sumTagihan)}`;
         document.getElementById('htmlTotalUangMasuk').innerText = `Rp ${formatRupiah(sumUangMasuk)}`;
     }
 
     function hapusTransaksi(index) {
-        if(confirm("Yakin ingin menghapus data pembayaran ini?")) {
+        if(confirm("Yakin ingin menghapus riwayat ini? (Catatan: ini tidak akan mengembalikan nama ke daftar tagihan otomatis)")) {
             riwayatPembayaran.splice(index, 1);
             localStorage.setItem('riwayatBayarAir', JSON.stringify(riwayatPembayaran));
             renderTabelLaporan(); 
         }
     }
 
-    // --- EKSPOR KE PDF DENGAN TOTAL KESELURUHAN ---
     function exportPDF() {
-        if(riwayatPembayaran.length === 0) {
-            alert("Tidak ada data untuk diekspor!");
-            return;
-        }
-
+        if(riwayatPembayaran.length === 0) { alert("Tidak ada data!"); return; }
         const { jsPDF } = window.jspdf;
         const doc = new jsPDF('landscape'); 
 
-        // Header Dokumen
-        doc.setFontSize(16);
-        doc.text("Laporan Data Pembayaran Pelanggan", 14, 20);
-        
-        doc.setFontSize(10);
-        let tglCetak = new Date().toLocaleString('id-ID');
-        doc.text(`Waktu Cetak Dokumen: ${tglCetak}`, 14, 28);
+        doc.setFontSize(16); doc.text("Laporan Data Pembayaran Pelanggan", 14, 20);
+        doc.setFontSize(10); doc.text(`Waktu Cetak Dokumen: ${new Date().toLocaleString('id-ID')}`, 14, 28);
 
-        // Siapkan Data Tabel dan Hitung Total
         const tableColumn = ["Waktu Bayar", "Nama Pelanggan", "Periode", "Tagihan (Rp)", "Uang Masuk (Rp)", "Status"];
         const tableRows = [];
-        
-        let totalSeluruhTagihan = 0;
-        let totalSeluruhUangMasuk = 0;
+        let totalSeluruhTagihan = 0; let totalSeluruhUangMasuk = 0;
 
         riwayatPembayaran.forEach(trx => {
-            totalSeluruhTagihan += parseFloat(trx.tagihan);
-            totalSeluruhUangMasuk += parseFloat(trx.uangMasuk);
-
-            const trxData = [
-                trx.tanggal,
-                trx.nama,
-                trx.periode,
-                formatRupiah(trx.tagihan),
-                formatRupiah(trx.uangMasuk),
-                trx.status
-            ];
-            tableRows.push(trxData);
+            totalSeluruhTagihan += parseFloat(trx.tagihan); totalSeluruhUangMasuk += parseFloat(trx.uangMasuk);
+            tableRows.push([trx.tanggal, trx.nama, trx.periode, formatRupiah(trx.tagihan), formatRupiah(trx.uangMasuk), trx.status]);
         });
 
-        // Generate Tabel PDF
-        doc.autoTable({
-            head: [tableColumn],
-            body: tableRows,
-            startY: 35,
-            styles: { fontSize: 9 },
-            headStyles: { fillColor: [16, 185, 129] }
-        });
+        doc.autoTable({ head: [tableColumn], body: tableRows, startY: 35, styles: { fontSize: 9 }, headStyles: { fillColor: [16, 185, 129] } });
 
-        // Menambahkan Blok "TOTAL KESELURUHAN" di bawah tabel PDF
-        let finalY = doc.lastAutoTable.finalY + 15; // Mendapatkan posisi Y (koordinat vertikal) setelah tabel selesai
-        
-        doc.setFontSize(12);
-        doc.setFont(undefined, 'bold');
-        
-        doc.text(`Ringkasan Pendapatan:`, 14, finalY);
-        
-        doc.setFontSize(11);
-        doc.setFont(undefined, 'normal');
-        doc.text(`Total Keseluruhan Tagihan : Rp ${formatRupiah(totalSeluruhTagihan)}`, 14, finalY + 8);
-        
-        doc.setFont(undefined, 'bold');
-        doc.text(`Total Uang Masuk Diterima : Rp ${formatRupiah(totalSeluruhUangMasuk)}`, 14, finalY + 15);
+        let finalY = doc.lastAutoTable.finalY + 15; 
+        doc.setFontSize(12); doc.setFont(undefined, 'bold'); doc.text(`Ringkasan Pendapatan:`, 14, finalY);
+        doc.setFontSize(11); doc.setFont(undefined, 'normal'); doc.text(`Total Keseluruhan Tagihan : Rp ${formatRupiah(totalSeluruhTagihan)}`, 14, finalY + 8);
+        doc.setFont(undefined, 'bold'); doc.text(`Total Uang Masuk Diterima : Rp ${formatRupiah(totalSeluruhUangMasuk)}`, 14, finalY + 15);
 
-        // Simpan File
         doc.save(`Laporan_Sudah_Bayar_${Date.now()}.pdf`);
     }
 
-    // Menutup Modal kalau klik di luar area tabel
+    function exportKeExcel() {
+        if(riwayatPembayaran.length === 0) { alert("Tidak ada data untuk diekspor!"); return; }
+
+        let dataUntukExcel = riwayatPembayaran.map(trx => ({
+            "Waktu Pembayaran": trx.tanggal,
+            "Nama Pelanggan": trx.nama,
+            "Periode Tagihan": trx.periode,
+            "Total Tagihan (Rp)": parseFloat(trx.tagihan),
+            "Uang Diterima (Rp)": parseFloat(trx.uangMasuk),
+            "Status Lunas": trx.status
+        }));
+
+        let totalTagihan = riwayatPembayaran.reduce((sum, trx) => sum + parseFloat(trx.tagihan), 0);
+        let totalMasuk = riwayatPembayaran.reduce((sum, trx) => sum + parseFloat(trx.uangMasuk), 0);
+
+        dataUntukExcel.push({});
+        dataUntukExcel.push({ "Waktu Pembayaran": "TOTAL KESELURUHAN", "Total Tagihan (Rp)": totalTagihan, "Uang Diterima (Rp)": totalMasuk });
+
+        const worksheet = XLSX.utils.json_to_sheet(dataUntukExcel);
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, "Laporan Kasir");
+
+        XLSX.writeFile(workbook, `Rekap_Pembayaran_Citarik_${Date.now()}.xlsx`);
+    }
+
     window.onclick = function(event) {
         let modal = document.getElementById('laporanModal');
-        if (event.target == modal) {
-            modal.style.display = "none";
-        }
+        if (event.target == modal) { modal.style.display = "none"; }
     }
 </script>
 
