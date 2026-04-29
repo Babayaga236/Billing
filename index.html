@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Billing System - Final & PDF Summary</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+    
+    <style>
+        :root {
+            --bg-dark: #0f172a; --bg-panel: #1e293b; --bg-hover: #334155;
+            --text-light: #ffffff; --text-muted: #94a3b8;
+            --accent: #10b981; --accent-hover: #059669; --primary: #3b82f6; --primary-hover: #2563eb;
+            --warning: #f97316; --danger: #ef4444;
+            --paper-bg: #ffffff; --paper-text: #1e293b; --paper-border: #e2e8f0;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Poppins', sans-serif; background: linear-gradient(135deg, var(--bg-dark) 0%, #020617 100%); color: var(--text-light); height: 100vh; display: flex; overflow: hidden; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--bg-hover); border-radius: 4px; }
+
+        /* --- SIDEBAR KIRI --- */
+        .sidebar { width: 400px; background-color: rgba(30, 41, 59, 0.95); backdrop-filter: blur(10px); border-right: 1px solid rgba(255, 255, 255, 0.1); display: flex; flex-direction: column; height: 100%; box-shadow: 5px 0 25px rgba(0,0,0,0.5); z-index: 10; }
+        .brand-header { padding: 20px; font-size: 20px; font-weight: 700; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); color: #ffffff;}
+        .brand-icon { background: var(--accent); color: white; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 8px; box-shadow: 0 0 15px rgba(16, 185, 129, 0.5); }
+        
+        .tools-area { padding: 15px 20px; display: flex; flex-direction: column; gap: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); flex-shrink: 0;}
+        .file-upload-wrapper { position: relative; background: rgba(16, 185, 129, 0.1); border: 1px dashed var(--accent); padding: 10px; border-radius: 8px; text-align: center; transition: all 0.3s; }
+        .file-upload-wrapper:hover { background: rgba(16, 185, 129, 0.2); }
+        .file-upload-wrapper input[type="file"] { position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+        .file-upload-text { color: var(--accent); font-size: 13px; font-weight: 600; }
+        .search-box { width: 100%; padding: 10px 15px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1); color: white; border-radius: 8px; font-family: 'Poppins', sans-serif; font-size: 13px; }
+        .search-box:focus { outline: none; border-color: var(--accent); }
+
+        /* KONTROL TAGIHAN */
+        .control-panel { background: rgba(255,255,255,0.05); padding: 15px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); display: none; }
+        .control-panel label { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 8px; }
+        .periode-selector { background: rgba(0,0,0,0.2); padding: 10px; border-radius: 6px; margin-bottom: 12px; max-height: 100px; overflow-y: auto; font-size: 12px; border: 1px solid rgba(255,255,255,0.05); }
+        .periode-selector div { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; border-bottom: 1px dashed rgba(255,255,255,0.1); }
+        .periode-selector input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px; cursor: pointer; }
+        .checkbox-label { display: flex; align-items: center; gap: 8px; cursor: pointer; color: #ffffff; }
+        
+        .btn-pas { background: var(--bg-hover); color: #ffffff; border: 1px solid rgba(255,255,255,0.1); padding: 8px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; margin-top: 8px; transition: 0.2s; width: 100%; }
+        .btn-pas:hover { background: var(--bg-panel); }
+        .btn-simpan { background: var(--primary); color: white; border: none; padding: 10px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; margin-top: 8px; transition: 0.2s; width: 100%; box-shadow: 0 4px 10px rgba(59, 130, 246, 0.4);}
+        .btn-simpan:hover { background: var(--primary-hover); }
+
+        /* LIST NAMA PELANGGAN */
+        .list-container { flex: 1; overflow-y: auto; padding: 15px; }
+        .list-item { padding: 15px; border-radius: 8px; margin-bottom: 8px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); cursor: pointer; transition: all 0.2s; }
+        .list-item:hover { background: rgba(255, 255, 255, 0.1); }
+        .list-item.active { background: var(--accent); border-color: var(--accent); box-shadow: 0 4px 10px rgba(16,185,129,0.3); }
+        .list-item .name { font-weight: 600; font-size: 13px; margin-bottom: 5px; line-height: 1.4; color: #ffffff; }
+        .list-item .details { font-size: 11px; color: #cbd5e1; display: flex; justify-content: space-between; }
+        .list-item.active .details { color: #ffffff; }
+
+        /* --- MAIN AREA --- */
+        .main-area { flex: 1; display: flex; flex-direction: column; overflow-y: auto; position: relative; }
+        .invoice-workspace { padding: 30px; display: flex; flex-direction: column; align-items: center; }
+
+        .btn-action { background: var(--accent); color: white; border: none; padding: 12px 20px; border-radius: 8px; font-family: 'Poppins', sans-serif; font-size: 14px; font-weight: 600; cursor: pointer; box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4); display: flex; align-items: center; justify-content: center; gap: 8px; transition: 0.2s; width: 100%; max-width: 148mm; margin-bottom: 20px;}
+        .btn-action:hover { background: var(--accent-hover); transform: translateY(-2px);}
+
+        /* --- KERTAS INVOICE --- */
+        .paper-invoice { background: var(--paper-bg); color: var(--paper-text); width: 100%; max-width: 148mm; min-height: 210mm; padding: 30px; border-radius: 8px; box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.5); position: relative; }
+        .watermark { position: absolute; top: 45%; left: 50%; transform: translate(-50%, -50%) rotate(-25deg); font-size: 45px; font-weight: 800; padding: 10px 20px; border-radius: 15px; pointer-events: none; z-index: 1; opacity: 0.15; border: 6px solid; text-align: center; line-height: 1.2; }
+        .watermark-paid { color: var(--accent); border-color: var(--accent); }
+        .watermark-partial { color: var(--warning); border-color: var(--warning); }
+        .watermark-unpaid { color: var(--danger); border-color: var(--danger); }
+        .inv-head { text-align: center; border-bottom: 2px solid var(--paper-text); padding-bottom: 15px; margin-bottom: 20px; position: relative; z-index: 2;}
+        .inv-head h1 { font-size: 18px; font-weight: 700; }
+        .inv-head p { font-size: 11px; color: #64748b; }
+        .inv-box { background: #f8fafc; padding: 12px; border-radius: 6px; border: 1px solid var(--paper-border); margin-bottom: 15px; font-size: 12px; position: relative; z-index: 2;}
+        .data-table { width: 100%; border-collapse: collapse; margin-bottom: 10px; font-size: 12px; position: relative; z-index: 2;}
+        .data-table th { text-align: left; border-bottom: 2px solid var(--paper-border); padding: 8px 0; color: #64748b; }
+        .data-table td { padding: 10px 0; border-bottom: 1px dashed var(--paper-border); }
+        .text-right { text-align: right; }
+        .total-zone { display: flex; justify-content: space-between; align-items: center; background: var(--paper-text); color: white; padding: 12px 15px; border-radius: 6px 6px 0 0; margin-top: 10px; position: relative; z-index: 2;}
+        .total-zone .label { font-size: 13px; font-weight: 500; }
+        .total-zone .amount { font-size: 18px; font-weight: 700; }
+        .payment-calc-zone { background: #f8fafc; border: 1px solid var(--paper-border); border-top: none; padding: 12px 15px; border-radius: 0 0 6px 6px; font-size: 13px; position: relative; z-index: 2;}
+        .calc-row { display: flex; justify-content: space-between; margin-bottom: 5px; }
+
+        /* --- MODAL LAPORAN PEMBAYARAN --- */
+        .modal { display: none; position: fixed; z-index: 100; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.7); backdrop-filter: blur(5px); }
+        .modal-content { background-color: var(--bg-dark); margin: 5% auto; padding: 30px; border: 1px solid var(--bg-hover); border-radius: 12px; width: 90%; max-width: 900px; color: white; max-height: 85vh; overflow-y: auto; box-shadow: 0 10px 30px rgba(0,0,0,0.8);}
+        .modal-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 15px; margin-bottom: 20px;}
+        .close { color: #aaa; font-size: 28px; font-weight: bold; cursor: pointer; }
+        .close:hover { color: white; }
+        .report-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 20px;}
+        .report-table th, .report-table td { padding: 12px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .report-table th { background: rgba(255,255,255,0.05); color: var(--accent); }
+        .btn-export { background: #ef4444; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-family: 'Poppins'; font-weight: 600; display: flex; align-items: center; gap: 8px;}
+        .btn-export:hover { background: #dc2626; }
+        .status-badge { padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; }
+        .status-lunas { background: rgba(16, 185, 129, 0.2); color: #10b981; }
+        .status-sebagian { background: rgba(249, 115, 22, 0.2); color: #f97316; }
+        .report-summary { display: flex; justify-content: flex-end; gap: 20px; background: rgba(255,255,255,0.05); padding: 15px; border-radius: 8px;}
+        .summary-box { text-align: right; }
+        .summary-box div { font-size: 12px; color: var(--text-muted); }
+        .summary-box strong { font-size: 18px; color: var(--accent); }
+
+        @media (max-width: 768px) { body { flex-direction: column; overflow-y: auto; } .sidebar { width: 100%; height: auto; max-height: none; border-right: none; border-bottom: 1px solid rgba(255,255,255,0.1); } .list-container { max-height: 300px; } .main-area { overflow-y: visible; } .invoice-workspace { padding: 20px 15px; } .paper-invoice { padding: 20px; min-height: auto; } .report-summary { flex-direction: column; text-align: left; align-items: flex-start;} .summary-box { text-align: left; } }
+        @media print { .sidebar, .btn-action, .file-upload-wrapper, .modal { display: none !important; } body { background: white !important; display: block; overflow: visible; height: auto;} .main-area { display: block; overflow: visible; } .invoice-workspace { padding: 0; display: block; } .paper-invoice { box-shadow: none; border-radius: 0; width: 100%; max-width: 100%; padding: 0; height: auto;} .total-zone { background: #f1f5f9; color: #000; border: 2px solid #000; -webkit-print-color-adjust: exact; } .watermark { -webkit-print-color-adjust: exact; opacity: 0.2; } }
+    </style>
+</head>
+<body>
+
+    <div id="laporanModal" class="modal no-print">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>📑 Riwayat Pembayaran (Lokal)</h2>
+                <span class="close" onclick="tutupLaporan()">&times;</span>
+            </div>
+            
+            <div style="display: flex; justify-content: space-between; margin-bottom: 15px; flex-wrap: wrap; gap: 10px;">
+                <p style="color: var(--text-muted); font-size: 13px;">Data ini tersimpan otomatis di perangkat Anda.</p>
+                <button class="btn-export" onclick="exportPDF()">📄 Ekspor Data ke PDF</button>
+            </div>
+
+            <div style="overflow-x: auto;">
+                <table class="report-table" id="tabelLaporanHTML">
+                    <thead>
+                        <tr>
+                            <th>Waktu Bayar</th>
+                            <th>Nama Pelanggan</th>
+                            <th>Periode Dibayar</th>
+                            <th>Total Tagihan</th>
+                            <th>Uang Masuk</th>
+                            <th>Status</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="bodyLaporan">
+                        </tbody>
+                </table>
+            </div>
+
+            <div class="report-summary">
+                <div class="summary-box">
+                    <div>Total Tagihan Diproses:</div>
+                    <strong id="htmlTotalTagihan">Rp 0</strong>
+                </div>
+                <div class="summary-box">
+                    <div>Total Uang Masuk:</div>
+                    <strong id="htmlTotalUangMasuk">Rp 0</strong>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <aside class="sidebar no-print">
+        <div class="brand-header">
+            <div class="brand-icon">🧾</div>
+            Billing Citarik
+        </div>
+        
+        <div class="tools-area">
+            <div class="file-upload-wrapper">
+                <input type="file" id="dataFile" accept=".xlsx, .xls, .csv">
+                <div class="file-upload-text">📁 Masukkan File CSV / Excel</div>
+            </div>
+
+            <button class="btn-pas" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.3); color: white;" onclick="bukaLaporan()">
+                📁 Buka Tabel Data Sudah Bayar
+            </button>
+
+            <input type="text" id="searchInput" class="search-box" placeholder="🔍 Ketik Nama Pelanggan..." onkeyup="cariPelanggan()" style="margin-top: 10px;">
+            
+            <div class="control-panel" id="panelKontrol">
+                <label style="color: #ffffff; font-weight: 600;">📅 Pilih Bulan Pembayaran:</label>
+                <div class="periode-selector" id="periodeSelector"></div>
+
+                <label style="margin-top: 10px; color: #ffffff;">💰 Nominal Uang Masuk (Rp)</label>
+                <input type="number" id="inputBayar" class="search-box" style="font-size: 16px; font-weight: bold; background: rgba(0,0,0,0.6);" placeholder="0" onkeyup="hitungPembayaran()" onchange="hitungPembayaran()">
+                
+                <div style="display: flex; gap: 8px;">
+                    <button class="btn-pas" onclick="bayarPas()">⚡ Uang Pas</button>
+                    <button class="btn-simpan" onclick="simpanTransaksi()">💾 Simpan & Catat</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="list-container" id="resultList">
+            <div style="text-align:center; margin-top: 20px; color: var(--text-muted); font-size: 13px;">Belum ada data Excel/CSV yang dimuat.</div>
+        </div>
+    </aside>
+
+    <main class="main-area">
+        <div class="invoice-workspace" id="invoiceArea">
+            <button class="btn-action no-print" onclick="window.print()">
+                🖨️ CETAK STRUK TAGIHAN
+            </button>
+
+            <div class="paper-invoice">
+                <div id="watermarkStamp" class="watermark watermark-unpaid">BELUM BAYAR</div>
+                
+                <div class="inv-head">
+                    <h1>TAGIHAN AIR BERSIH</h1>
+                    <p>CABANG CITARIK - SISTEM TERPADU</p>
+                </div>
+
+                <div class="inv-box">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                        <span style="color:#64748b;">NAMA PELANGGAN:</span>
+                        <span style="color:#64748b;">TARIF:</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; font-weight: bold; color:#0f172a; font-size: 14px;">
+                        <span id="billNama" style="max-width: 70%;">-</span>
+                        <span id="billTarif">-</span>
+                    </div>
+                </div>
+
+                <div style="display: flex; justify-content: space-between; font-size: 11px; padding: 0 5px; margin-bottom: 20px;">
+                    <div><strong>Periode Dibayar:</strong> <span id="billPeriode" style="color:var(--accent-hover); font-weight:bold; font-size: 12px;">-</span></div>
+                    <div><strong>Tgl Cetak:</strong> <span id="billTglCetak">-</span></div>
+                </div>
+
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Rincian Biaya</th>
+                            <th class="text-right">Nominal (Rp)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Pemakaian Air</strong></td>
+                            <td class="text-right" id="billAir">0</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Beban Tetap</strong></td>
+                            <td class="text-right" id="billBeban">0</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Denda Keterlambatan</strong></td>
+                            <td class="text-right" id="billDenda">0</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div class="total-zone">
+                    <div class="label">TOTAL TAGIHAN</div>
+                    <div class="amount" id="billTotal">Rp 0</div>
+                </div>
+
+                <div class="payment-calc-zone">
+                    <div class="calc-row">
+                        <span style="color: #64748b;">Nominal Dibayar:</span>
+                        <strong id="billDibayar">Rp 0</strong>
+                    </div>
+                    <div class="calc-row" style="margin-top: 5px; padding-top: 5px; border-top: 1px dashed var(--paper-border);" id="sisaContainer">
+                        <span id="labelSisa" style="font-weight: 600;">Sisa Kekurangan:</span>
+                        <strong id="billSisa" style="font-size: 14px;">Rp 0</strong>
+                    </div>
+                </div>
+
+                <div style="margin-top: 40px; display: flex; justify-content: space-between; font-size: 10px; color: #64748b;">
+                    <div>* Bukti pembayaran sah.<br>* Struk hanya mencetak periode yang dibayar.</div>
+                    <div style="text-align: center;">Petugas / Kasir<br><br><br>( _______________ )</div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+<script>
+    let databasePelanggan = [];
+    let currentPelanggan = null;
+    let currentTotalTagihan = 0;
+    
+    // VARIABEL UNTUK MENYIMPAN RIWAYAT (AMBIL DARI LOCAL STORAGE JIKA ADA)
+    let riwayatPembayaran = JSON.parse(localStorage.getItem('riwayatBayarAir')) || [];
+
+    function formatRupiah(angka) {
+        if(!angka) return "0";
+        return parseInt(angka).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    }
+
+    const today = new Date();
+    document.getElementById('billTglCetak').innerText = today.getDate() + '/' + (today.getMonth()+1) + '/' + today.getFullYear();
+
+    // --- LOGIKA BACA EXCEL / CSV ---
+    document.getElementById('dataFile').addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if(!file) return;
+
+        const namaFile = file.name.toLowerCase();
+
+        if (namaFile.endsWith('.csv')) {
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                const text = event.target.result;
+                prosesDataCSV(text);
+            };
+            reader.readAsText(file);
+        } else {
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                const data = new Uint8Array(event.target.result);
+                const workbook = XLSX.read(data, {type: 'array'});
+                const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+                const arrayData = XLSX.utils.sheet_to_json(worksheet, {header: 1});
+                prosesDataArray(arrayData);
+            };
+            reader.readAsArrayBuffer(file);
+        }
+    });
+
+    function prosesDataCSV(csvText) {
+        const lines = csvText.split('\n');
+        let arrayData = [];
+        for(let i = 0; i < lines.length; i++) {
+            let line = lines[i].trim();
+            if(!line) continue;
+            let delimiter = line.includes(';') ? ';' : ',';
+            let cols = line.split(delimiter);
+            arrayData.push(cols);
+        }
+        prosesDataArray(arrayData);
+    }
+
+    function prosesDataArray(dataArray) {
+        let groupedData = {};
+        let dataValidTerbaca = 0;
+        
+        for(let i = 1; i < dataArray.length; i++) {
+            const cols = dataArray[i];
+            
+            if(cols && cols.length >= 7) {
+                let namaLengkap = cols[1] ? cols[1].toString().trim() : "Tanpa Nama";
+                let tarif = cols[2] ? cols[2].toString().trim() : "-";
+                let periode = cols[3] ? cols[3].toString().trim() : "-";
+                let air = parseFloat(cols[4]) || 0;
+                let beban = parseFloat(cols[5]) || 0;
+                let denda = parseFloat(cols[6]) || 0;
+                let total = parseFloat(cols[7]) || 0;
+
+                let tagihanBulanIni = { periode: periode, air: air, beban: beban, denda: denda, total: total };
+
+                if (!groupedData[namaLengkap]) {
+                    groupedData[namaLengkap] = {
+                        nama: namaLengkap, tarif: tarif, listTagihan: [tagihanBulanIni], grandTotal: total 
+                    };
+                } else {
+                    groupedData[namaLengkap].listTagihan.push(tagihanBulanIni);
+                    groupedData[namaLengkap].grandTotal += total;
+                }
+                dataValidTerbaca++;
+            }
+        }
+        
+        databasePelanggan = Object.values(groupedData);
+
+        if (databasePelanggan.length === 0) { alert("Sistem tidak bisa membaca data Anda."); return; }
+
+        tampilkanList(databasePelanggan); 
+        pilihPelanggan(databasePelanggan[0], false);
+
+        document.getElementById('resultList').innerHTML = `<div style="text-align:center; padding:10px; background: rgba(16,185,129,0.2); color:#ffffff; font-weight:bold; font-size:12px; margin-bottom:10px; border-radius:5px;">Berhasil memuat ${dataValidTerbaca} tagihan!</div>` + document.getElementById('resultList').innerHTML;
+    }
+
+    function cariPelanggan() {
+        const input = document.getElementById('searchInput').value.toUpperCase();
+        if (input.length === 0 && databasePelanggan.length > 0) {
+            tampilkanList(databasePelanggan); return;
+        }
+        const filtered = databasePelanggan.filter(p => p.nama && p.nama.toString().toUpperCase().includes(input));
+        tampilkanList(filtered);
+    }
+
+    function tampilkanList(dataArray) {
+        const resultList = document.getElementById('resultList');
+        const notifBox = resultList.querySelector('div[style*="rgba(16,185,129"]'); 
+        resultList.innerHTML = notifBox ? notifBox.outerHTML : '';
+        
+        if (dataArray.length === 0) {
+            resultList.innerHTML += '<div style="text-align:center; padding:20px; color:var(--text-muted); font-size:13px;">Nama tidak ditemukan.</div>';
+            return;
+        }
+        dataArray.forEach((p) => {
+            const div = document.createElement('div');
+            div.className = 'list-item';
+            let jmlBulan = p.listTagihan.length;
+            let badgeBulan = jmlBulan > 1 ? `<span style="background:#ef4444; color:white; padding:3px 6px; border-radius:4px; font-size:10px; margin-left:8px; font-weight:bold;">${jmlBulan} Bulan</span>` : '';
+
+            div.innerHTML = `
+                <div class="name">${p.nama}</div>
+                <div class="details">
+                    <span>${p.tarif} ${badgeBulan}</span>
+                    <span style="font-weight:700; color:var(--accent);">Rp ${formatRupiah(p.grandTotal)}</span>
+                </div>
+            `;
+            div.onclick = function() {
+                document.querySelectorAll('.list-item').forEach(el => el.classList.remove('active'));
+                this.classList.add('active');
+                pilihPelanggan(p, true);
+            };
+            resultList.appendChild(div);
+        });
+    }
+
+    // --- LOGIKA PEMBAYARAN TAGIHAN ---
+    function pilihPelanggan(p, autoScroll = false) {
+        currentPelanggan = p;
+        document.getElementById('panelKontrol').style.display = 'block';
+        document.getElementById('billNama').innerText = p.nama;
+        document.getElementById('billTarif').innerText = p.tarif;
+
+        let container = document.getElementById('periodeSelector');
+        container.innerHTML = '';
+        
+        p.listTagihan.forEach((tagihan, index) => {
+            let div = document.createElement('div');
+            div.innerHTML = `
+                <label class="checkbox-label">
+                    <input type="checkbox" value="${index}" checked onchange="updateInvoiceDinamis()">
+                    Bulan: <strong style="margin-left:4px;">${tagihan.periode}</strong>
+                </label>
+                <span style="font-weight:bold; color:var(--accent);">Rp ${formatRupiah(tagihan.total)}</span>
+            `;
+            container.appendChild(div);
+        });
+
+        updateInvoiceDinamis();
+
+        if(autoScroll && window.innerWidth <= 768) {
+            document.getElementById('invoiceArea').scrollIntoView({ behavior: 'smooth' });
+        }
+    }
+
+    function updateInvoiceDinamis() {
+        if(!currentPelanggan) return;
+        let checkboxes = document.querySelectorAll('#periodeSelector input:checked');
+        
+        let calcAir = 0, calcBeban = 0, calcDenda = 0, calcTotal = 0;
+        let arrPeriode = [];
+
+        checkboxes.forEach(cb => {
+            let idx = cb.value;
+            let t = currentPelanggan.listTagihan[idx];
+            calcAir += t.air; calcBeban += t.beban; calcDenda += t.denda; calcTotal += t.total;
+            arrPeriode.push(t.periode);
+        });
+
+        if (arrPeriode.length === 0) {
+            document.getElementById('billPeriode').innerText = "Belum Ada Bulan Dipilih";
+            document.getElementById('billPeriode').style.color = "var(--danger)";
+        } else {
+            document.getElementById('billPeriode').innerText = arrPeriode.join(", ");
+            document.getElementById('billPeriode').style.color = "var(--accent-hover)";
+        }
+
+        document.getElementById('billAir').innerText = formatRupiah(calcAir);
+        document.getElementById('billBeban').innerText = formatRupiah(calcBeban);
+        document.getElementById('billDenda').innerText = formatRupiah(calcDenda);
+        
+        currentTotalTagihan = calcTotal;
+        document.getElementById('billTotal').innerText = "Rp " + formatRupiah(calcTotal);
+
+        document.getElementById('inputBayar').value = "";
+        hitungPembayaran();
+    }
+
+    function bayarPas() {
+        if (currentTotalTagihan === 0) { alert("Tidak ada tagihan yang harus dibayar."); return; }
+        document.getElementById('inputBayar').value = currentTotalTagihan;
+        hitungPembayaran();
+    }
+
+    function hitungPembayaran() {
+        let inputVal = document.getElementById('inputBayar').value;
+        let dibayar = parseFloat(inputVal) || 0;
+        
+        document.getElementById('billDibayar').innerText = "Rp " + formatRupiah(dibayar);
+        let sisaTagihan = currentTotalTagihan - dibayar;
+        
+        let labelSisa = document.getElementById('labelSisa');
+        let billSisa = document.getElementById('billSisa');
+        let containerSisa = document.getElementById('sisaContainer');
+        let watermark = document.getElementById('watermarkStamp');
+
+        if (currentTotalTagihan === 0) {
+            labelSisa.innerText = "-"; billSisa.innerText = "-";
+            watermark.innerText = "KOSONG"; watermark.className = "watermark watermark-unpaid"; return;
+        }
+
+        if (dibayar === 0 || inputVal === "") {
+            labelSisa.innerText = "Kekurangan:"; billSisa.innerText = "Rp " + formatRupiah(currentTotalTagihan);
+            containerSisa.style.color = "var(--danger)";
+            watermark.innerText = "BELUM BAYAR"; watermark.className = "watermark watermark-unpaid";
+        } else if (sisaTagihan > 0) {
+            labelSisa.innerText = "Sisa (Kekurangan):"; billSisa.innerText = "Rp " + formatRupiah(sisaTagihan);
+            containerSisa.style.color = "var(--warning)";
+            watermark.innerText = "SEBAGIAN"; watermark.className = "watermark watermark-partial";
+        } else {
+            let kembalian = Math.abs(sisaTagihan);
+            if(kembalian > 0) {
+                labelSisa.innerText = "Uang Kembali:"; billSisa.innerText = "Rp " + formatRupiah(kembalian);
+            } else {
+                labelSisa.innerText = "Status:"; billSisa.innerText = "LUNAS (Pas)";
+            }
+            containerSisa.style.color = "var(--accent)";
+            watermark.innerText = "LUNAS"; watermark.className = "watermark watermark-paid";
+        }
+    }
+
+    // --- FITUR LOCAL STORAGE & LAPORAN ---
+
+    function simpanTransaksi() {
+        let inputVal = document.getElementById('inputBayar').value;
+        let dibayar = parseFloat(inputVal) || 0;
+        
+        if(dibayar <= 0 || currentTotalTagihan <= 0) {
+            alert("Harap masukkan nominal uang masuk yang valid!");
+            return;
+        }
+
+        let tanggalWaktu = new Date().toLocaleString('id-ID');
+        let periodeDibayar = document.getElementById('billPeriode').innerText;
+        let statusTagihan = (dibayar >= currentTotalTagihan) ? "LUNAS" : "SEBAGIAN";
+
+        let transaksiBaru = {
+            id: Date.now(),
+            tanggal: tanggalWaktu,
+            nama: currentPelanggan.nama,
+            periode: periodeDibayar,
+            tagihan: currentTotalTagihan,
+            uangMasuk: dibayar,
+            status: statusTagihan
+        };
+
+        riwayatPembayaran.unshift(transaksiBaru); 
+        localStorage.setItem('riwayatBayarAir', JSON.stringify(riwayatPembayaran));
+
+        alert(`✅ Pembayaran atas nama ${currentPelanggan.nama} berhasil dicatat!`);
+    }
+
+    function bukaLaporan() {
+        document.getElementById('laporanModal').style.display = "block";
+        renderTabelLaporan();
+    }
+
+    function tutupLaporan() {
+        document.getElementById('laporanModal').style.display = "none";
+    }
+
+    function renderTabelLaporan() {
+        const tbody = document.getElementById('bodyLaporan');
+        tbody.innerHTML = '';
+        
+        let sumTagihan = 0;
+        let sumUangMasuk = 0;
+
+        if(riwayatPembayaran.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#94a3b8;">Belum ada data pembayaran.</td></tr>';
+            document.getElementById('htmlTotalTagihan').innerText = "Rp 0";
+            document.getElementById('htmlTotalUangMasuk').innerText = "Rp 0";
+            return;
+        }
+
+        riwayatPembayaran.forEach((trx, index) => {
+            sumTagihan += parseFloat(trx.tagihan);
+            sumUangMasuk += parseFloat(trx.uangMasuk);
+
+            let tr = document.createElement('tr');
+            let statusClass = trx.status === 'LUNAS' ? 'status-lunas' : 'status-sebagian';
+
+            tr.innerHTML = `
+                <td style="font-size:11px; color:#cbd5e1;">${trx.tanggal}</td>
+                <td style="font-weight:600;">${trx.nama}</td>
+                <td>${trx.periode}</td>
+                <td>Rp ${formatRupiah(trx.tagihan)}</td>
+                <td style="color:var(--accent); font-weight:600;">Rp ${formatRupiah(trx.uangMasuk)}</td>
+                <td><span class="status-badge ${statusClass}">${trx.status}</span></td>
+                <td>
+                    <button style="background:var(--danger); color:white; border:none; padding:4px 8px; border-radius:4px; cursor:pointer; font-size:11px;" onclick="hapusTransaksi(${index})">Hapus</button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+
+        // Update ringkasan HTML
+        document.getElementById('htmlTotalTagihan').innerText = `Rp ${formatRupiah(sumTagihan)}`;
+        document.getElementById('htmlTotalUangMasuk').innerText = `Rp ${formatRupiah(sumUangMasuk)}`;
+    }
+
+    function hapusTransaksi(index) {
+        if(confirm("Yakin ingin menghapus data pembayaran ini?")) {
+            riwayatPembayaran.splice(index, 1);
+            localStorage.setItem('riwayatBayarAir', JSON.stringify(riwayatPembayaran));
+            renderTabelLaporan(); 
+        }
+    }
+
+    // --- EKSPOR KE PDF DENGAN TOTAL KESELURUHAN ---
+    function exportPDF() {
+        if(riwayatPembayaran.length === 0) {
+            alert("Tidak ada data untuk diekspor!");
+            return;
+        }
+
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF('landscape'); 
+
+        // Header Dokumen
+        doc.setFontSize(16);
+        doc.text("Laporan Data Pembayaran Pelanggan", 14, 20);
+        
+        doc.setFontSize(10);
+        let tglCetak = new Date().toLocaleString('id-ID');
+        doc.text(`Waktu Cetak Dokumen: ${tglCetak}`, 14, 28);
+
+        // Siapkan Data Tabel dan Hitung Total
+        const tableColumn = ["Waktu Bayar", "Nama Pelanggan", "Periode", "Tagihan (Rp)", "Uang Masuk (Rp)", "Status"];
+        const tableRows = [];
+        
+        let totalSeluruhTagihan = 0;
+        let totalSeluruhUangMasuk = 0;
+
+        riwayatPembayaran.forEach(trx => {
+            totalSeluruhTagihan += parseFloat(trx.tagihan);
+            totalSeluruhUangMasuk += parseFloat(trx.uangMasuk);
+
+            const trxData = [
+                trx.tanggal,
+                trx.nama,
+                trx.periode,
+                formatRupiah(trx.tagihan),
+                formatRupiah(trx.uangMasuk),
+                trx.status
+            ];
+            tableRows.push(trxData);
+        });
+
+        // Generate Tabel PDF
+        doc.autoTable({
+            head: [tableColumn],
+            body: tableRows,
+            startY: 35,
+            styles: { fontSize: 9 },
+            headStyles: { fillColor: [16, 185, 129] }
+        });
+
+        // Menambahkan Blok "TOTAL KESELURUHAN" di bawah tabel PDF
+        let finalY = doc.lastAutoTable.finalY + 15; // Mendapatkan posisi Y (koordinat vertikal) setelah tabel selesai
+        
+        doc.setFontSize(12);
+        doc.setFont(undefined, 'bold');
+        
+        doc.text(`Ringkasan Pendapatan:`, 14, finalY);
+        
+        doc.setFontSize(11);
+        doc.setFont(undefined, 'normal');
+        doc.text(`Total Keseluruhan Tagihan : Rp ${formatRupiah(totalSeluruhTagihan)}`, 14, finalY + 8);
+        
+        doc.setFont(undefined, 'bold');
+        doc.text(`Total Uang Masuk Diterima : Rp ${formatRupiah(totalSeluruhUangMasuk)}`, 14, finalY + 15);
+
+        // Simpan File
+        doc.save(`Laporan_Sudah_Bayar_${Date.now()}.pdf`);
+    }
+
+    // Menutup Modal kalau klik di luar area tabel
+    window.onclick = function(event) {
+        let modal = document.getElementById('laporanModal');
+        if (event.target == modal) {
+            modal.style.display = "none";
+        }
+    }
+</script>
+
+</body>
+</html>
